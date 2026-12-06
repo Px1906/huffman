@@ -1,0 +1,4 @@
+0101 1
+10
+
+0 e 1 tambem sao caracteres

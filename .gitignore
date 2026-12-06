@@ -1,0 +1,14 @@
+# Binário de compilação
+huffman
+*.o
+
+# Arquivos gerados pelos testes e pela entrega
+testes/saida/
+*.huf
+entrega.zip
+
+# Configurações de editor
+.vscode/
+
+# Metadados do Windows (arquivos baixados no WSL)
+*:Zone.Identifier
