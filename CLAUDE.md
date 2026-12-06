@@ -4,7 +4,9 @@ Trabalho acadêmico (Construção e Análise de Algoritmos, Unifor): compactador
 
 ## Registro de prompts
 
-A cada prompt do usuário relacionado a este repositório, acrescente uma nova entrada ao final de `docs/prompts_ia.md`, seguindo o formato das entradas existentes:
+**Encerrado em 2026-12-06 a pedido do aluno** (o compactador ficou pronto no Prompt 4). Não registre novos prompts em `docs/prompts_ia.md`, a menos que o aluno peça de novo. O formato abaixo fica só como referência.
+
+Formato usado (cada prompt era acrescentado como nova entrada ao final de `docs/prompts_ia.md`):
 
 - número sequencial (`## Prompt N`), data (AAAA-MM-DD), ferramenta e modelo exato usado;
 - `### Prompt`: o prompt do usuário **na íntegra**, como citação (anexos indicados entre colchetes);
