@@ -104,3 +104,92 @@ Um cuidado: mesmo sem relatório, o enunciado pede que os prompts e respostas se
 **Arquivos:** `docs/prompts_ia.md`, `Makefile`, `.gitignore`, `README.md`, `CLAUDE.md`. Removidos: `docs/gerar_prompts_ia.py`, `docs/prompts_ia.tex`, `docs/recursos/`.
 
 **Commit:** nenhum (o diretório não é repositório git).
+
+---
+
+## Prompt 3
+
+- **Data**: 2026-12-06
+- **Ferramenta / modelo**: Claude Code (extensão do VS Code), modelo Claude Opus 5.5 (`claude-opus-5-5`)
+
+### Prompt
+
+> implemente a heap, arvore, tabela, bits e compactador
+
+### Resposta da IA (na íntegra)
+
+Implementei os cinco módulos. **`make test` passou nos 6 testes:**
+
+| arquivo | original | compactado | razão |
+|---|---:|---:|---:|
+| abracadabra.txt | 11 | 21 | 190,9% |
+| book.txt | 768.771 | 438.627 | 57,1% |
+| especiais.txt | 39 | 60 | 153,8% |
+| unico.txt | 7 | 6 | 85,7% |
+| vazio.txt | 0 | 3 | – |
+| grande.txt | 6.888.896 | 3.019.489 | 43,8% |
+
+Também testei um arquivo binário aleatório de 200 KB, que tem todos os 256 valores de byte, e a restauração saiu idêntica. Não consegui checar vazamento de memória porque o valgrind não está instalado.
+
+**O que cada arquivo faz:**
+- [heap.c](heap.c): heap mínimo em vetor (pai em `(i-1)/2`, filhos em `2i+1` e `2i+2`), com `subir` depois de inserir e `descer` depois de remover a raiz.
+- [arvore.c](arvore.c): `arvore_construir` cria uma folha por caractere presente e repete "remove os 2 menores, une, reinsere" até sobrar a raiz. A serialização é em pré-ordem (`'0'` para nó interno, `'1'` + caractere para folha). A desserialização é recursiva e usa `fgetc`.
+- [tabela.c](tabela.c): percorre a árvore guardando o caminho (0 à esquerda, 1 à direita) e copia o caminho para a tabela ao chegar numa folha.
+- [bits.c](bits.c): o escritor faz `byte = (byte << 1) | bit` e grava o byte quando junta 8 bits. No final, o byte incompleto é completado com zeros à direita. O leitor devolve os bits do mais para o menos significativo.
+- [compactador.c](compactador.c): faz duas passadas no arquivo original (contar frequências, depois codificar). Na descompactação, desce da raiz até uma folha para cada caractere e para depois de `total` caracteres, então os zeros de preenchimento são ignorados.
+
+**Casos de borda que você precisa saber explicar:**
+- **Arquivo vazio**: a árvore é `NULL` e o arquivo compactado fica `"0\n\n"`. A descompactação não lê árvore quando `total == 0`.
+- **Um único caractere distinto** (`aaaaaaa`): a raiz é uma folha e o caminho até ela teria 0 bits. Por isso a tabela dá o código `"0"` (1 bit por ocorrência), e a descompactação lê 1 bit por caractere.
+- **Arquivos pequenos ficam maiores** (abracadabra, especiais) porque o cabeçalho com a árvore pesa mais que a economia. Isso é esperado.
+- **`static TabelaCodigos`** em `compactar`: a tabela ocupa 64 KB, por isso fica fora da pilha.
+
+Os arquivos ainda estão fora do controle de versão (nenhum commit foi feito). Como a arguição é eliminatória, vale ler cada função e conseguir refazer de cabeça pelo menos o `subir`/`descer` do heap, a serialização da árvore e o empacotamento de bits.
+
+### Ações executadas
+
+- Leitura de `heap.h`, `arvore.h`, `tabela.h`, `bits.h`, `compactador.h`, `testes/testar.sh` e deste registro.
+- Implementação de `heap.c`, `arvore.c`, `tabela.c`, `bits.c` e `compactador.c` (substituindo os stubs com TODO).
+- Verificação: `make -B` (sem warnings), `make test` (6/6 OK), ida e volta de um arquivo binário aleatório de 200 KB conferida com `cmp`. O valgrind não estava instalado.
+- Por pedido do usuário, a pergunta anterior ("já está feito e funcional o huffman?") não foi registrada.
+
+**Arquivos:** `heap.c`, `arvore.c`, `tabela.c`, `bits.c`, `compactador.c`, `docs/prompts_ia.md`.
+
+**Commit:** nenhum.
+
+---
+
+## Prompt 4
+
+- **Data**: 2026-12-06
+- **Ferramenta / modelo**: Claude Code (extensão do VS Code), modelo Claude Opus 5.5 (`claude-opus-5-5`)
+
+### Prompt
+
+> Faça a correção no descompactar
+
+### Resposta da IA (na íntegra)
+
+Corrigi o `descompactar` em [compactador.c](compactador.c). Agora ele aceita arquivos de outros programas nos dois casos de borda:
+
+- **Arquivo vazio** (`total == 0`): cria o arquivo restaurado vazio logo depois de ler a 1ª linha e não lê mais nada. Assim aceita tanto o nosso `0\n\n` quanto só `0\n`.
+- **Um único caractere distinto** (a raiz é folha): escreve o caractere `total` vezes sem ler nenhum bit. Funciona tanto com o nosso código `"0"` (1 bit por ocorrência) quanto com programas que gravam 0 bits. Com isso, o laço principal ficou só com a descida normal na árvore.
+
+A compactação não mudou.
+
+**Verificação:**
+- `make test`: 6/6 OK, com os mesmos tamanhos de antes.
+- `7\n1a\n` (sem bytes de dados) agora restaura `aaaaaaa`. Antes dava erro.
+- `0\n` (sem a 2ª linha) agora restaura um arquivo de 0 bytes. Antes dava "árvore inválida".
+- O arquivo binário aleatório de 200 KB continua restaurando idêntico.
+
+Na arguição, isso responde bem à pergunta "o que o seu programa faz quando o arquivo possui um único caractere distinto?". A 1ª linha (quantidade) e a árvore (qual caractere) já bastam para reconstruir o arquivo, então os bits não são necessários.
+
+### Ações executadas
+
+- Edição de `descompactar` em `compactador.c`: retorno antecipado para `total == 0` e para árvore de uma só folha; remoção da leitura de 1 bit por ocorrência no laço principal.
+- Verificação: `make` (sem warnings), `make test` (6/6 OK), descompactação manual de `7\n1a\n` e `0\n` e ida e volta de um binário aleatório conferida com `cmp`.
+
+**Arquivos:** `compactador.c`, `docs/prompts_ia.md`.
+
+**Commit:** nenhum.
